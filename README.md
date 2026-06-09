@@ -53,4 +53,12 @@ Todas las rutas públicas disponibles en `/api/public/` sin autenticación:
 
 ## Capturas
 
-*(Agregá 2-3 screenshots acá)*
+### Booking público
+![Selección de especialidad](screenshots/booking-paso1.png)
+![Horarios disponibles](screenshots/booking-horarios.png)
+
+### Registro de especialista
+![Registro autogestionado](screenshots/registro-especialista.png)
+
+### Schema de base de datos (Prisma ORM)
+![Esquema de base de datos](screenshots/schema.png)
