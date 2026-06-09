@@ -1,0 +1,340 @@
+generator client {
+  provider        = "prisma-client-js"
+  binaryTargets   = ["native", "debian-openssl-1.1.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model instituciones {
+  id         Int      @id @default(autoincrement())
+  nombre     String   @db.VarChar(255)
+  razon_social String? @db.VarChar(255)
+  cuit       String?  @db.VarChar(20)
+  telefono   String?  @db.VarChar(50)
+  email      String?  @db.VarChar(255)
+  direccion  String?  @db.Text
+  logo       String?  @db.VarChar(500)
+  estado     String   @default("activa") @db.VarChar(20)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  usuarios            usuarios[]
+  especialistas       especialistas[]
+  pacientes           pacientes[]
+  turnos              turnos[]
+  historia_clinica    historia_clinica[]
+  archivos_medicos    archivos_medicos[]
+  secretarios_especialistas secretario_especialista[]
+  especialidad_precios      especialista_especialidad_precios[]
+  horarios                  especialista_horarios[]
+  whatsapp_config           whatsapp_config[]
+
+  @@index([estado])
+}
+
+model whatsapp_config {
+  id                  Int      @id @default(autoincrement())
+  institucion_id      Int      @unique
+  whatsapp_number_id  String   @db.VarChar(100)
+  phone_number        String   @db.VarChar(50)
+  token_acceso        String   @db.VarChar(500)
+  app_secret          String?  @db.VarChar(500)
+  verify_token        String   @db.VarChar(100)
+  api_key             String   @unique @db.VarChar(100)
+  mensaje_bienvenida  String?  @db.Text
+  estado              String   @default("activa") @db.VarChar(20)
+  created_at          DateTime @default(now())
+  updated_at          DateTime @updatedAt
+
+  institucion instituciones @relation(fields: [institucion_id], references: [id])
+
+  @@index([institucion_id])
+  @@index([api_key])
+}
+
+model roles {
+  id         Int      @id @default(autoincrement())
+  nombre     String   @unique @db.VarChar(50)
+  descripcion String? @db.Text
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  usuarios usuarios[]
+}
+
+model usuarios {
+  id             Int      @id @default(autoincrement())
+  usuario        String   @db.VarChar(100)
+  password       String   @db.VarChar(255)
+  nombre         String?  @db.VarChar(100)
+  apellido       String?  @db.VarChar(100)
+  rol_id         Int
+  institucion_id Int
+  estado         String   @default("activo") @db.VarChar(20)
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+
+  rol             roles           @relation(fields: [rol_id], references: [id])
+  institucion     instituciones   @relation(fields: [institucion_id], references: [id])
+  especialistas_asignados secretario_especialista[]
+  perfil_especialista      especialistas[]
+
+  @@unique([usuario, institucion_id])
+  @@index([institucion_id, estado])
+  @@index([rol_id])
+}
+
+model pacientes {
+  id              Int      @id @default(autoincrement())
+  apellido        String   @db.VarChar(100)
+  nombre          String   @db.VarChar(100)
+  dni             String   @db.VarChar(20)
+  telefono        String?  @db.VarChar(50)
+  fecha_nacimiento DateTime?
+  direccion       String?  @db.Text
+  email           String?  @db.VarChar(255)
+  observaciones   String?  @db.Text
+  estado          String   @default("activo") @db.VarChar(20)
+  institucion_id  Int
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  institucion     instituciones  @relation(fields: [institucion_id], references: [id])
+  turnos          turnos[]
+  historia_clinica historia_clinica[]
+
+  @@unique([dni, institucion_id])
+  @@index([institucion_id, estado])
+  @@index([apellido, nombre])
+}
+
+model obras_sociales {
+  id         Int      @id @default(autoincrement())
+  nombre     String   @unique @db.VarChar(255)
+  estado     String   @default("activa") @db.VarChar(20)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  especialista_obras_sociales especialista_obras_sociales[]
+  especialidad_precios        especialista_especialidad_precios[]
+  turnos                      turnos[]
+
+  @@index([estado])
+}
+
+model especialidades {
+  id         Int      @id @default(autoincrement())
+  nombre     String   @unique @db.VarChar(255)
+  estado     String   @default("activa") @db.VarChar(20)
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  especialista_especialidad especialista_especialidad[]
+  especialidad_precios      especialista_especialidad_precios[]
+  horarios                  especialista_horarios[]
+  secretario_asignados      secretario_especialista[]
+  turnos                    turnos[]
+
+  @@index([estado])
+}
+
+model especialistas {
+  id             Int      @id @default(autoincrement())
+  apellido       String   @db.VarChar(100)
+  nombre         String   @db.VarChar(100)
+  matricula      String   @db.VarChar(50)
+  telefono              String?  @db.VarChar(50)
+  telefono_whatsapp     String?  @db.VarChar(50)
+  email                 String?  @db.VarChar(255)
+  usuario_id            Int?
+  estado                String   @default("activo") @db.VarChar(20)
+  importe_particular    Decimal? @db.Decimal(10, 2)
+  invitation_token      String?  @unique @db.VarChar(100)
+  email_verified        Boolean  @default(false)
+  phone_verified        Boolean  @default(false)
+  invitado_por          Int?
+  institucion_id        Int
+  created_at     DateTime @default(now())
+  updated_at     DateTime @updatedAt
+
+  institucion                  instituciones                @relation(fields: [institucion_id], references: [id])
+  usuario                      usuarios?                    @relation(fields: [usuario_id], references: [id])
+  especialista_especialidad    especialista_especialidad[]
+  especialista_obras_sociales  especialista_obras_sociales[]
+  secretarios_asignados        secretario_especialista[]
+  turnos                       turnos[]
+  historia_clinica             historia_clinica[]
+  especialidad_precios         especialista_especialidad_precios[]
+  horarios                     especialista_horarios[]
+
+  @@unique([matricula, institucion_id])
+  @@index([institucion_id, estado])
+  @@index([apellido, nombre])
+}
+
+model especialista_especialidad {
+  id                    Int      @id @default(autoincrement())
+  especialista_id       Int
+  especialidad_id       Int
+  max_pacientes_por_dia Int?
+  created_at            DateTime @default(now())
+
+  especialista   especialistas     @relation(fields: [especialista_id], references: [id])
+  especialidad   especialidades    @relation(fields: [especialidad_id], references: [id])
+
+  @@unique([especialista_id, especialidad_id])
+}
+
+model especialista_obras_sociales {
+  id              Int      @id @default(autoincrement())
+  especialista_id Int
+  obra_social_id  Int
+  plus_consulta   Decimal  @default(0) @db.Decimal(10, 2)
+  estado          String   @default("activa") @db.VarChar(20)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  especialista_rel especialistas   @relation(fields: [especialista_id], references: [id])
+  obra_social      obras_sociales  @relation(fields: [obra_social_id], references: [id])
+
+  @@unique([especialista_id, obra_social_id])
+  @@index([especialista_id])
+  @@index([obra_social_id])
+}
+
+model especialista_especialidad_precios {
+  id              Int      @id @default(autoincrement())
+  especialista_id Int
+  especialidad_id Int
+  obra_social_id  Int?
+  importe         Decimal  @db.Decimal(10, 2)
+  institucion_id  Int
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  especialista especialistas   @relation(fields: [especialista_id], references: [id])
+  especialidad especialidades  @relation(fields: [especialidad_id], references: [id])
+  obra_social  obras_sociales? @relation(fields: [obra_social_id], references: [id])
+  institucion  instituciones   @relation(fields: [institucion_id], references: [id])
+
+  @@unique([especialista_id, especialidad_id, obra_social_id])
+  @@index([especialista_id])
+  @@index([especialidad_id])
+  @@index([obra_social_id])
+  @@index([institucion_id])
+}
+
+model secretario_especialista {
+  id              Int      @id @default(autoincrement())
+  especialista_id Int
+  secretario_id   Int
+  especialidad_id Int?
+  institucion_id  Int
+  estado          String   @default("activo") @db.VarChar(20)
+  created_at      DateTime @default(now())
+
+  especialista_rel especialistas   @relation(fields: [especialista_id], references: [id])
+  secretario_rel   usuarios        @relation(fields: [secretario_id], references: [id])
+  especialidad     especialidades? @relation(fields: [especialidad_id], references: [id])
+  institucion_rel  instituciones   @relation(fields: [institucion_id], references: [id])
+
+  @@unique([especialista_id, secretario_id])
+  @@index([especialista_id])
+  @@index([secretario_id])
+  @@index([especialidad_id])
+}
+
+model especialista_horarios {
+  id              Int      @id @default(autoincrement())
+  especialista_id Int
+  especialidad_id Int
+  dia_semana      Int      // 0=domingo, 1=lunes ... 6=sabado
+  hora_inicio     String   @db.VarChar(5)  // "08:00"
+  hora_fin        String   @db.VarChar(5)  // "11:00"
+  duracion_turno      Int      @default(30)    // minutos por turno
+  institucion_id  Int
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  especialista especialistas  @relation(fields: [especialista_id], references: [id])
+  especialidad especialidades @relation(fields: [especialidad_id], references: [id])
+  institucion  instituciones  @relation(fields: [institucion_id], references: [id])
+
+  @@index([especialista_id])
+  @@index([especialidad_id])
+  @@index([institucion_id])
+  @@unique([especialista_id, especialidad_id, dia_semana, hora_inicio])
+}
+
+model turnos {
+  id              Int      @id @default(autoincrement())
+  paciente_id     Int
+  especialista_id Int
+  especialidad_id Int?
+  obra_social_id  Int?
+  fecha_hora      DateTime
+  motivo          String?  @db.Text
+  observaciones   String?  @db.Text
+  estado          String   @default("pendiente") @db.VarChar(20)
+  origen          String   @default("manual") @db.VarChar(20)
+  importe         Decimal? @db.Decimal(10, 2)
+  institucion_id  Int
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  paciente     pacientes       @relation(fields: [paciente_id], references: [id])
+  especialista especialistas  @relation(fields: [especialista_id], references: [id])
+  especialidad especialidades? @relation(fields: [especialidad_id], references: [id])
+  obra_social  obras_sociales? @relation(fields: [obra_social_id], references: [id])
+  institucion  instituciones  @relation(fields: [institucion_id], references: [id])
+
+  @@index([paciente_id])
+  @@index([especialista_id])
+  @@index([fecha_hora])
+  @@index([institucion_id, estado])
+  @@index([institucion_id, especialista_id, fecha_hora])
+}
+
+model historia_clinica {
+  id              Int      @id @default(autoincrement())
+  paciente_id     Int
+  especialista_id Int
+  institucion_id  Int
+  tipo            String   @default("consulta") @db.VarChar(50)
+  diagnostico     String?  @db.Text
+  descripcion     String?  @db.Text
+  observaciones   String?  @db.Text
+  tratamiento     String?  @db.Text
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  paciente     pacientes       @relation(fields: [paciente_id], references: [id])
+  especialista especialistas  @relation(fields: [especialista_id], references: [id])
+  institucion  instituciones  @relation(fields: [institucion_id], references: [id])
+
+  archivos_medicos archivos_medicos[]
+
+  @@index([paciente_id])
+  @@index([especialista_id])
+  @@index([institucion_id])
+}
+
+model archivos_medicos {
+  id                Int      @id @default(autoincrement())
+  historia_clinica_id Int
+  nombre_original   String   @db.VarChar(500)
+  nombre_archivo    String   @db.VarChar(500)
+  tipo              String   @db.VarChar(100)
+  tamaño            Int
+  institucion_id    Int
+  created_at        DateTime @default(now())
+
+  historia_clinica historia_clinica @relation(fields: [historia_clinica_id], references: [id])
+  institucion      instituciones   @relation(fields: [institucion_id], references: [id])
+
+  @@index([historia_clinica_id])
+  @@index([institucion_id])
+}
