@@ -4,7 +4,7 @@ import { useParams } from "react-router-dom";
 import Swal from "sweetalert2";
 import api from "../lib/axios";
 
-const API = "/api/public";
+const API = "/public";
 
 type Step = "validar" | "formulario" | "verificar" | "cuenta" | "completo";
 

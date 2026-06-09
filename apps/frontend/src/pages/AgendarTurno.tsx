@@ -4,7 +4,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import Swal from "sweetalert2";
 import api from "../lib/axios";
 
-const API = "/api/public";
+const API = "/public";
 
 interface Institucion { id: number; nombre: string; direccion?: string; telefono?: string; logo?: string }
 interface Especialidad { id: number; nombre: string }
